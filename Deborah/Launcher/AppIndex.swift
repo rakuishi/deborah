@@ -22,8 +22,21 @@ enum AppIndex {
         [
             URL(filePath: "/Applications"),
             URL(filePath: "/System/Applications"),
+            // Safari の本体。/Applications/Safari.app はここを指す隠しのリンクで、隠しファイルを除くと見つからない
+            URL(filePath: "/System/Cryptexes/App/System/Applications"),
             FileManager.default.homeDirectoryForCurrentUser.appending(path: "Applications"),
-        ]
+        ] + xcodeBundledAppDirectories
+    }
+
+    /// Xcode の中にある同梱アプリ（Instruments、Icon Composer など）の場所。
+    /// Xcode を /Applications 以外に置いた場合や、ベータ版と並べている場合も探せるよう、Bundle ID から探す。
+    private static var xcodeBundledAppDirectories: [URL] {
+        NSWorkspace.shared.urlsForApplications(withBundleIdentifier: "com.apple.dt.Xcode").flatMap { xcode in
+            [
+                xcode.appending(path: "Contents/Applications"),
+                xcode.appending(path: "Contents/Developer/Applications"),
+            ]
+        }
     }
 
     /// アプリの一覧を読み込む。フォルダを数個見るだけなので、パネルを開くたびに呼んでよい。
