@@ -310,6 +310,16 @@
         }
       }
     },
+    "Lock Screen": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "画面をロック"
+          }
+        }
+      }
+    },
     "Maximize": {
       "localizations": {
         "ja": {
@@ -491,6 +501,16 @@
         }
       }
     },
+    "Restart": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "再起動"
+          }
+        }
+      }
+    },
     "Restore Default Shortcuts?": {
       "localizations": {
         "ja": {
@@ -597,6 +617,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "ショートカット"
+          }
+        }
+      }
+    },
+    "Sleep": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "スリープ"
           }
         }
       }
@@ -727,6 +757,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "を開く"
+          }
+        }
+      }
+    },
+    "– Run": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "を行う"
           }
         }
       }

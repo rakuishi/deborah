@@ -2,7 +2,8 @@ import AppKit
 import Observation
 import SwiftUI
 
-/// 検索ランチャー。入力がアプリ名に部分一致すればそのアプリを開き、それ以外は既定のブラウザで Google 検索を開く。
+/// 検索ランチャー。入力がアプリ名かシステム操作の名前に部分一致すればそれを開く（実行する）。
+/// それ以外は既定のブラウザで Google 検索を開く。
 final class SearchLauncher {
     private let model = SearchLauncherModel()
     private var panel: LauncherPanel?
@@ -46,12 +47,19 @@ final class SearchLauncher {
     }
 
     private func submit() {
-        if let app = model.matchedApp {
+        switch model.matchedItem {
+        case .app(let app):
             close()
             Task {
                 try? await NSWorkspace.shared.openApplication(at: app.url, configuration: NSWorkspace.OpenConfiguration())
             }
             return
+        case .command(let command):
+            close()
+            command.perform()
+            return
+        case nil:
+            break
         }
 
         let query = model.query.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -79,9 +87,10 @@ final class SearchLauncherModel {
     var focusRequest = 0
     var apps: [AppEntry] = []
 
-    /// 入力に部分一致するアプリ。なければ Google 検索になる。
-    var matchedApp: AppEntry? {
-        AppIndex.bestMatch(for: query, in: apps)
+    /// 入力に部分一致するアプリかシステム操作。なければ Google 検索になる。
+    var matchedItem: LauncherItem? {
+        let items = apps.map(LauncherItem.app) + SystemCommand.allCases.map(LauncherItem.command)
+        return LauncherItem.bestMatch(for: query, in: items)
     }
 }
 
@@ -91,7 +100,7 @@ struct SearchLauncherView: View {
     let onCancel: () -> Void
 
     var body: some View {
-        let matchedApp = model.matchedApp
+        let matchedItem = model.matchedItem
 
         LauncherSearchBar(systemImage: "magnifyingglass") {
             ZStack(alignment: .leading) {
@@ -103,7 +112,7 @@ struct SearchLauncherView: View {
                     onCancel: onCancel
                 )
                 if !model.query.isEmpty {
-                    hint(for: matchedApp)
+                    hint(for: matchedItem)
                 }
             }
             .clipped()
@@ -114,27 +123,32 @@ struct SearchLauncherView: View {
     }
 
     /// 入力した文字のすぐ後ろに、Enter で何が起きるかを表示する。
-    private func hint(for app: AppEntry?) -> some View {
+    private func hint(for item: LauncherItem?) -> some View {
         HStack(spacing: 8) {
             // 入力と同じ文字を透明で置き、その幅だけヒントを右にずらす
             Text(verbatim: model.query)
                 .font(.largeTitle)
                 .hidden()
-            if let app {
-                // アプリのアイコンは画像の中に透明な余白があるため、名前との間隔は狭くする
-                HStack(spacing: 4) {
+            switch item {
+            case .app(let app):
+                candidate(name: app.name) {
                     Image(nsImage: app.icon)
                         .resizable()
                         .frame(width: LauncherStyle.iconSize, height: LauncherStyle.iconSize)
-                    // アプリ名は入力と同じ文字色、「を開く」は「で検索」と同じ薄い色にする
-                    Text(verbatim: app.name)
-                        .font(.title)
-                        .foregroundStyle(.primary)
                 }
                 Text("– Open")
                     .font(.title)
                     .foregroundStyle(.secondary)
-            } else {
+            case .command(let command):
+                candidate(name: command.name) {
+                    Image(systemName: command.systemImage)
+                        .font(.title2)
+                        .frame(width: LauncherStyle.iconSize, height: LauncherStyle.iconSize)
+                }
+                Text("– Run")
+                    .font(.title)
+                    .foregroundStyle(.secondary)
+            case nil:
                 Text("– Search Google")
                     .font(.title)
                     .foregroundStyle(.secondary)
@@ -146,5 +160,20 @@ struct SearchLauncherView: View {
         .padding(.leading, 2)
         .allowsHitTesting(false)
         .accessibilityElement(children: .combine)
+    }
+
+    /// 候補（アイコンと名前）。Enter で開くものがひと目でわかるよう、背景を付けて強調する。
+    private func candidate(name: String, @ViewBuilder icon: () -> some View) -> some View {
+        // アプリのアイコンは画像の中に透明な余白があるため、名前との間隔は狭くする（システム操作もそろえる）
+        HStack(spacing: 4) {
+            icon()
+            Text(verbatim: name)
+                .font(.title)
+        }
+        .foregroundStyle(.primary)
+        .padding(.leading, 4)
+        .padding(.trailing, 10)
+        .padding(.vertical, 4)
+        .background(Color.accentColor.opacity(0.18), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
     }
 }

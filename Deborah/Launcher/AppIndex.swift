@@ -57,33 +57,6 @@ enum AppIndex {
         return Array(entries.values)
     }
 
-    /// 入力に部分一致するアプリのうち、一番それらしいものを返す。
-    /// 前方一致を優先し、同じなら名前が短いほうを選ぶ。
-    static func bestMatch(for query: String, in apps: [AppEntry]) -> AppEntry? {
-        let query = query.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !query.isEmpty else { return nil }
-
-        func rank(_ app: AppEntry) -> (Int, Int)? {
-            let candidates = [app.name, app.fileName]
-            if candidates.contains(where: { hasPrefix($0, query) }) {
-                return (0, app.name.count)
-            }
-            if candidates.contains(where: { $0.localizedStandardContains(query) }) {
-                return (1, app.name.count)
-            }
-            return nil
-        }
-
-        return apps
-            .compactMap { app in rank(app).map { (app, $0) } }
-            .min { a, b in a.1 < b.1 }?
-            .0
-    }
-
-    private static func hasPrefix(_ name: String, _ query: String) -> Bool {
-        name.range(of: query, options: [.caseInsensitive, .diacriticInsensitive, .widthInsensitive, .anchored]) != nil
-    }
-
     private static func entry(for url: URL) -> AppEntry {
         AppEntry(
             url: url,
