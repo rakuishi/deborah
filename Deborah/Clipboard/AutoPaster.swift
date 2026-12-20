@@ -24,22 +24,9 @@ enum AutoPaster {
         let pid = app.processIdentifier
         Task {
             try? await Task.sleep(for: delay)
-            postCommandV(to: pid)
-        }
-    }
-
-    // MARK: - 入力
-
-    /// 貼り付け先のアプリにだけ ⌘V を送る。
-    /// アクセシビリティで入力欄に文字を直接入れる方法もあるが、Electron 製のアプリなどでは入力欄を取得できない。
-    /// アプリ自身の貼り付けとして扱われるよう、どのアプリでも ⌘V を送る。
-    private static func postCommandV(to pid: pid_t) {
-        let keyCode = CGKeyCode(KeyCodeNames.keyCode(for: "v") ?? UInt32(kVK_ANSI_V))
-        let source = CGEventSource(stateID: .combinedSessionState)
-        for keyDown in [true, false] {
-            let event = CGEvent(keyboardEventSource: source, virtualKey: keyCode, keyDown: keyDown)
-            event?.flags = .maskCommand
-            event?.postToPid(pid)
+            // アクセシビリティで入力欄に文字を直接入れる方法もあるが、Electron 製のアプリなどでは入力欄を取得できない。
+            // アプリ自身の貼り付けとして扱われるよう、どのアプリでも ⌘V を送る。
+            KeyEventSender.send("v", fallbackKeyCode: kVK_ANSI_V, flags: .maskCommand, to: pid)
         }
     }
 }
