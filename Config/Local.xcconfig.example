@@ -1,0 +1,8 @@
+// このファイルを Local.xcconfig という名前でコピーして、自分の値を書く。
+// Local.xcconfig は Git に入れない。
+
+// 署名に使うチームの ID（10 文字）。Xcode の Settings > Accounts で確認できる
+DEVELOPMENT_TEAM = XXXXXXXXXX
+
+// 自分のチームで com.rakuishi.Deborah が使えないときは、Bundle ID も変える
+// PRODUCT_BUNDLE_IDENTIFIER = com.example.Deborah

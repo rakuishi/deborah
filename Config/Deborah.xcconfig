@@ -1,0 +1,11 @@
+// Deborah ターゲットの共通設定。
+// 署名のチームなど、開発者ごとに違う値は Local.xcconfig（Git に入れない）で上書きする。
+// Xcode の Signing & Capabilities で Team を選ぶとプロジェクトファイルに書き込まれるため、
+// Team は Local.xcconfig にだけ書く。
+
+PRODUCT_BUNDLE_IDENTIFIER = com.rakuishi.Deborah
+
+// 空のときは ad-hoc 署名（Sign to Run Locally）になる
+DEVELOPMENT_TEAM =
+
+#include? "Local.xcconfig"
