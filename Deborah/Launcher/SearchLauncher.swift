@@ -24,7 +24,8 @@ final class SearchLauncher {
         self.panel = panel
         // インストールや削除が反映されるよう、開くたびにアプリの一覧を読み直す
         model.apps = AppIndex.load()
-        // 前回の入力を全選択した状態で開く
+        // 開くたびに入力を空にする
+        model.query = ""
         model.focusRequest += 1
         panel.showOnActiveScreen()
     }
