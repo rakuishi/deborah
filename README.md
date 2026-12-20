@@ -49,10 +49,11 @@ Local.xcconfig がなくてもビルドできますが、ad-hoc 署名（証明�
 ### ビルド
 
 ```sh
-make build   # リリースビルドして build/Deborah.app を作る
-make run     # build したあと、起動中の Deborah を終了して build/Deborah.app を開く
-make debug   # デバッグビルド
-make clean   # build/ を削除する
+make build    # リリースビルドして build/Deborah.app を作る
+make run      # build したあと、起動中の Deborah を終了して build/Deborah.app を開く
+make install  # build したあと、起動中の Deborah を終了して /Applications/Deborah.app に入れて開く
+make debug    # デバッグビルド
+make clean    # build/ を削除する
 ```
 
 ### アイコン
