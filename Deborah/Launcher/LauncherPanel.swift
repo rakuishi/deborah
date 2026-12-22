@@ -73,7 +73,8 @@ final class LauncherPanel: NSPanel {
         onResignKey?()
     }
 
-    /// マウスカーソルがある画面の中央に表示する。
+    /// マウスカーソルがある画面に表示する。左右は中央、上端は中身の高さによらず同じ位置にする
+    /// （検索ランチャーとクリップボード履歴で、検索欄の位置をそろえるため）。
     func showOnActiveScreen() {
         if let contentView {
             setContentSize(contentView.fittingSize)
@@ -82,11 +83,15 @@ final class LauncherPanel: NSPanel {
         let mouseLocation = NSEvent.mouseLocation
         let screen = NSScreen.screens.first { NSMouseInRect(mouseLocation, $0.frame, false) } ?? NSScreen.main
         if let visibleFrame = screen?.visibleFrame {
-            let origin = NSPoint(
-                x: visibleFrame.midX - frame.width / 2,
-                y: visibleFrame.midY - frame.height / 2
+            // クリップボード履歴のパネルが中央より少し下に来る上端。
+            // 低い画面では、パネルの下が画面から出ないところまで上げ、それでも収まらなければ検索欄を優先する
+            let height = ClipboardLauncherView.panelHeight
+            let padding = LauncherStyle.outerPadding
+            let top = min(
+                max(visibleFrame.midY + height / 2 - LauncherStyle.verticalOffset, visibleFrame.minY + height - padding),
+                visibleFrame.maxY + padding
             )
-            setFrameOrigin(origin)
+            setFrameOrigin(NSPoint(x: visibleFrame.midX - frame.width / 2, y: top - frame.height))
         }
 
         makeKeyAndOrderFront(nil)

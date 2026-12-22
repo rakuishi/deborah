@@ -30,6 +30,16 @@
         }
       }
     },
+    "0 seconds ago": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "0 秒前"
+          }
+        }
+      }
+    },
     "Add": {
       "localizations": {
         "ja": {

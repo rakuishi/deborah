@@ -3,7 +3,9 @@ import SwiftUI
 
 /// 検索ランチャーとクリップボード履歴ランチャーで共通の見た目。
 enum LauncherStyle {
-    static let width: CGFloat = 640
+    static let width: CGFloat = 760
+    /// 表示する位置を、画面の中央からどれだけ下げるか。
+    static let verticalOffset: CGFloat = 40
     static let shape = RoundedRectangle(cornerRadius: 22, style: .continuous)
 
     /// Liquid Glass の下に敷く背景の不透明度。
@@ -16,9 +18,9 @@ enum LauncherStyle {
     /// 検索欄の高さと、左右の余白。
     static let searchBarHeight: CGFloat = 72
     static let searchBarHorizontalPadding: CGFloat = 24
-    /// 検索欄の左のアイコン、アプリのアイコン、履歴のアイコンの大きさ。
+    /// 検索欄の左のアイコンと、アプリのアイコンの大きさ。
     static let iconSize: CGFloat = 28
-    /// クリップボード履歴の一覧のまわりの余白。全文ポップアップの表示判定でも使う。
+    /// クリップボード履歴の一覧のまわりの余白。
     static let listPadding: CGFloat = 8
 }
 

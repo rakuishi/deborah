@@ -1,29 +1,30 @@
 import AppKit
 import SwiftUI
 
-/// クリップボード履歴ランチャーの中身（検索欄と一覧）。操作は ClipboardLauncher が受け持つ。
+/// クリップボード履歴ランチャーの中身（上に検索欄、下の左に一覧、右に詳細ペイン）。
+/// 絞り込みで件数が変わっても、パネルの大きさは変えない。操作は ClipboardLauncher が受け持つ。
 struct ClipboardLauncherView: View {
     @Bindable var model: ClipboardLauncherModel
     let onSubmit: () -> Void
     let onCancel: () -> Void
     let onSelect: (Int) -> Void
-    /// 選択中の行の位置（パネル内、左上原点）。見えていないときは nil。
-    let onSelectedRowFrameChange: (CGRect?) -> Void
-    /// 絞り込みなどで中身の高さが変わったとき。
-    let onContentSizeChange: () -> Void
 
     /// 一度に見える行数。これより多いときはスクロールする。
     static let visibleRowCount = 10
-    static let rowHeight: CGFloat = 56
+    static let rowHeight: CGFloat = 44
     static let rowSpacing: CGFloat = 2
 
-    /// 一覧の見えている範囲（パネル内、左上原点）。選択中の行が検索欄の下に隠れたら、ポップアップを出さないために使う。
-    @State private var listFrame: CGRect = .zero
-    @State private var rowFrame: CGRect?
+    /// 一覧と詳細ペインで半分ずつにする。
+    private static let listWidth = LauncherStyle.width / 2
 
-    private var listHeight: CGFloat {
-        let rows = CGFloat(min(model.filteredItems.count, Self.visibleRowCount))
-        return rows * Self.rowHeight + max(rows - 1, 0) * Self.rowSpacing
+    private static let listHeight = CGFloat(visibleRowCount) * rowHeight + CGFloat(visibleRowCount - 1) * rowSpacing
+    /// 検索欄の下（一覧と詳細ペイン）の高さ。
+    private static let contentHeight = listHeight + LauncherStyle.listPadding * 2
+
+    /// パネルの高さ。検索ランチャーも含めて、表示する位置の基準にする。
+    static var panelHeight: CGFloat {
+        // 1 は検索欄の下の区切り線
+        LauncherStyle.searchBarHeight + 1 + contentHeight + LauncherStyle.outerPadding * 2
     }
 
     var body: some View {
@@ -38,30 +39,27 @@ struct ClipboardLauncherView: View {
                 } else if model.filteredItems.isEmpty {
                     message("No Matching Items")
                 } else {
-                    list
+                    columns
                 }
             }
-            .padding(LauncherStyle.listPadding)
+            .frame(height: Self.contentHeight, alignment: .top)
         }
         .frame(width: LauncherStyle.width)
         .launcherBackground()
         .registersOpenSettings()
-        .coordinateSpace(.named(Self.coordinateSpace))
-        .onPreferenceChange(SelectedRowFrameKey.self) { frame in
-            rowFrame = frame
-            reportSelectedRowFrame()
-        }
-        .onChange(of: listFrame) {
-            reportSelectedRowFrame()
-        }
-        .onChange(of: model.filteredItems.count) {
-            // 中身の高さが変わってから、パネルの大きさを合わせる
-            Task { onContentSizeChange() }
-        }
     }
 
-    // onGeometryChange の閉包（どのスレッドからも呼ばれうる）からも参照するため、nonisolated にする
-    nonisolated static let coordinateSpace = "ClipboardLauncher"
+    private var columns: some View {
+        HStack(spacing: 0) {
+            list
+                .padding(LauncherStyle.listPadding)
+                .frame(width: Self.listWidth)
+            Divider()
+            if let item = model.selectedItem {
+                ClipboardDetailView(item: item)
+            }
+        }
+    }
 
     private var searchBar: some View {
         LauncherSearchBar(systemImage: "list.clipboard") {
@@ -82,7 +80,7 @@ struct ClipboardLauncherView: View {
             ScrollView(.vertical) {
                 VStack(alignment: .leading, spacing: Self.rowSpacing) {
                     ForEach(Array(model.filteredItems.enumerated()), id: \.element.id) { index, item in
-                        ClipboardRow(item: item, index: index, isSelected: index == model.selectedIndex)
+                        ClipboardRow(item: item, isSelected: index == model.selectedIndex)
                             .id(item.id)
                             .onTapGesture {
                                 onSelect(index)
@@ -91,12 +89,6 @@ struct ClipboardLauncherView: View {
                 }
             }
             .scrollIndicators(.automatic)
-            .frame(height: listHeight)
-            .onGeometryChange(for: CGRect.self) { geometry in
-                geometry.frame(in: .named(Self.coordinateSpace))
-            } action: { frame in
-                listFrame = frame
-            }
             .onChange(of: model.selectedIndex) { _, index in
                 let items = model.filteredItems
                 guard items.indices.contains(index) else { return }
@@ -106,38 +98,20 @@ struct ClipboardLauncherView: View {
         }
     }
 
-    /// 選択中の行が一覧の見えている範囲にあるときだけ、その位置を伝える。
-    private func reportSelectedRowFrame() {
-        guard let rowFrame, rowFrame.midY >= listFrame.minY, rowFrame.midY <= listFrame.maxY else {
-            onSelectedRowFrameChange(nil)
-            return
-        }
-        onSelectedRowFrameChange(rowFrame)
-    }
-
     private func message(_ text: LocalizedStringKey) -> some View {
         Text(text)
             .font(.title)
             .foregroundStyle(.secondary)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, 12)
-            .padding(.vertical, 14)
-    }
-}
-
-/// 選択中の行の位置を、パネルに伝える。
-private struct SelectedRowFrameKey: PreferenceKey {
-    static let defaultValue: CGRect? = nil
-
-    static func reduce(value: inout CGRect?, nextValue: () -> CGRect?) {
-        value = value ?? nextValue()
+            .padding(20)
     }
 }
 
 private struct ClipboardRow: View {
     let item: ClipboardItem
-    let index: Int
     let isSelected: Bool
+
+    private static let iconSize: CGFloat = 24
 
     /// 1 行に収まるよう、改行や連続する空白をまとめる。
     private var singleLineText: String {
@@ -147,26 +121,12 @@ private struct ClipboardRow: View {
             .joined(separator: " ")
     }
 
-    /// ⌘1〜⌘9、⌘0 で選べるのは先頭の 10 件だけ。
-    private var shortcutLabel: String {
-        switch index {
-        case 0..<9: "⌘\(index + 1)"
-        case 9: "⌘0"
-        default: ""
-        }
-    }
-
     var body: some View {
         HStack(spacing: 10) {
-            Text(verbatim: shortcutLabel)
-                .font(.title2)
-                .monospacedDigit()
-                .foregroundStyle(.secondary)
-                .frame(width: 40, alignment: .leading)
             appIcon
-                .frame(width: LauncherStyle.iconSize, height: LauncherStyle.iconSize)
+                .frame(width: Self.iconSize, height: Self.iconSize)
             Text(verbatim: singleLineText)
-                .font(.title)
+                .font(.title3)
                 .lineLimit(1)
                 .truncationMode(.tail)
             Spacer(minLength: 0)
@@ -177,14 +137,6 @@ private struct ClipboardRow: View {
             if isSelected {
                 RoundedRectangle(cornerRadius: 14, style: .continuous)
                     .fill(Color.accentColor.opacity(0.25))
-                    .background {
-                        GeometryReader { geometry in
-                            Color.clear.preference(
-                                key: SelectedRowFrameKey.self,
-                                value: geometry.frame(in: .named(ClipboardLauncherView.coordinateSpace))
-                            )
-                        }
-                    }
             }
         }
         .contentShape(Rectangle())
