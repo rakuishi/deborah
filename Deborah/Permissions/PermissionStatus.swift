@@ -31,8 +31,9 @@ final class PermissionStatus {
     private static func currentAppControl() -> AppControl {
         // AXIsProcessTrusted は、すべてのアプリか、少なくとも 1 つのアプリが許可されていれば true を返す
         guard AXIsProcessTrusted() else { return .notAllowed }
-        guard #available(macOS 27.3, *) else { return .allApps }
-        let options = [kAXTrustedCheckOptionTargetBundleIdentifier as String: kAXTrustedCheckTargetAllApplications] as CFDictionary
+        guard let targetKey = AXTrustedCheckSymbol.targetBundleIdentifierKey,
+              let allApplications = AXTrustedCheckSymbol.allApplications else { return .allApps }
+        let options = [targetKey: allApplications] as CFDictionary
         return AXIsProcessTrustedWithOptions(options) ? .allApps : .someApps
     }
 

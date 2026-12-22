@@ -13,13 +13,13 @@ enum ControlAccess {
     /// 指定したアプリを操作してよいかを返す。
     /// 「最初に尋ねる」に設定されたアプリでは、初回だけシステムの確認（明日まで許可など）が出る。
     static func isAllowed(toControl bundleIdentifier: String) -> Bool {
-        guard #available(macOS 27.3, *) else {
+        guard let targetKey = AXTrustedCheckSymbol.targetBundleIdentifierKey else {
             return AXIsProcessTrusted()
         }
         let prompt = !requestedBundleIdentifiers.contains(bundleIdentifier)
         requestedBundleIdentifiers.insert(bundleIdentifier)
         let options: [String: Any] = [
-            kAXTrustedCheckOptionTargetBundleIdentifier as String: bundleIdentifier,
+            targetKey: bundleIdentifier,
             // kAXTrustedCheckOptionPrompt はグローバル変数で Swift 6 では扱いにくいため、値を直接書く
             "AXTrustedCheckOptionPrompt": prompt,
         ]
@@ -48,5 +48,18 @@ enum ControlAccess {
         if alert.runModal() == .alertFirstButtonReturn {
             openSettings()
         }
+    }
+}
+
+/// macOS 27.3 で追加された、操作の許可をアプリごとに確認するための定数。
+/// 27.3 より前の SDK（Xcode 27.2 以前）には宣言がないため、実行時に名前で探す。27.3 より前の macOS では nil になる。
+enum AXTrustedCheckSymbol {
+    static let targetBundleIdentifierKey = string(named: "kAXTrustedCheckOptionTargetBundleIdentifier")
+    static let allApplications = string(named: "kAXTrustedCheckTargetAllApplications")
+
+    private static func string(named name: String) -> String? {
+        // -2 は RTLD_DEFAULT（読み込み済みのすべてのライブラリから探す）。C のマクロなので Swift からは使えない
+        guard let symbol = dlsym(UnsafeMutableRawPointer(bitPattern: -2), name) else { return nil }
+        return symbol.load(as: CFString?.self) as String?
     }
 }
