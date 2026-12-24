@@ -3,10 +3,17 @@ import Observation
 import SwiftUI
 
 /// 検索ランチャー。入力がアプリ名かシステム操作の名前に部分一致すればそれを開く（実行する）。
+/// 複数に一致するときは、このランチャーからよく開くアプリを優先する。
 /// それ以外は既定のブラウザで Google 検索を開く。
 final class SearchLauncher {
-    private let model = SearchLauncherModel()
+    private let usage: LauncherUsage
+    private let model: SearchLauncherModel
     private var panel: LauncherPanel?
+
+    init(usage: LauncherUsage = LauncherUsage()) {
+        self.usage = usage
+        model = SearchLauncherModel(usage: usage)
+    }
 
     var isVisible: Bool {
         panel?.isVisible ?? false
@@ -50,6 +57,7 @@ final class SearchLauncher {
         switch model.matchedItem {
         case .app(let app):
             close()
+            usage.record(app)
             Task {
                 try? await NSWorkspace.shared.openApplication(at: app.url, configuration: NSWorkspace.OpenConfiguration())
             }
@@ -86,11 +94,16 @@ final class SearchLauncherModel {
     var query = ""
     var focusRequest = 0
     var apps: [AppEntry] = []
+    private let usage: LauncherUsage
+
+    init(usage: LauncherUsage) {
+        self.usage = usage
+    }
 
     /// 入力に部分一致するアプリかシステム操作。なければ Google 検索になる。
     var matchedItem: LauncherItem? {
         let items = apps.map(LauncherItem.app) + SystemCommand.allCases.map(LauncherItem.command)
-        return LauncherItem.bestMatch(for: query, in: items)
+        return LauncherItem.bestMatch(for: query, in: items, score: { usage.score(for: $0) })
     }
 }
 

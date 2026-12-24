@@ -22,20 +22,30 @@ enum LauncherItem: Equatable {
     }
 
     /// 入力に部分一致する候補のうち、一番それらしいものを返す。
-    /// 前方一致を優先し、同じなら名前が短いほうを選ぶ。
-    static func bestMatch(for query: String, in items: [LauncherItem]) -> LauncherItem? {
+    /// 完全一致、前方一致、途中の一致の順に優先する。同じなら点数（よく開くほど高い）が高いほう、
+    /// それも同じなら名前が短いほうを選ぶ。
+    static func bestMatch(
+        for query: String,
+        in items: [LauncherItem],
+        score: (LauncherItem) -> Double
+    ) -> LauncherItem? {
         let query = query.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !query.isEmpty else { return nil }
 
-        func rank(_ item: LauncherItem) -> (Int, Int)? {
+        // 小さいほど優先する
+        func rank(_ item: LauncherItem) -> (Int, Double, Int)? {
             let names = item.searchNames
-            if names.contains(where: { hasPrefix($0, query) }) {
-                return (0, item.name.count)
+            let match: Int
+            if names.contains(where: { isEqual($0, query) }) {
+                match = 0
+            } else if names.contains(where: { hasPrefix($0, query) }) {
+                match = 1
+            } else if names.contains(where: { $0.localizedStandardContains(query) }) {
+                match = 2
+            } else {
+                return nil
             }
-            if names.contains(where: { $0.localizedStandardContains(query) }) {
-                return (1, item.name.count)
-            }
-            return nil
+            return (match, -score(item), item.name.count)
         }
 
         return items
@@ -44,7 +54,13 @@ enum LauncherItem: Equatable {
             .0
     }
 
+    private static let compareOptions: String.CompareOptions = [.caseInsensitive, .diacriticInsensitive, .widthInsensitive]
+
+    private static func isEqual(_ name: String, _ query: String) -> Bool {
+        name.compare(query, options: compareOptions) == .orderedSame
+    }
+
     private static func hasPrefix(_ name: String, _ query: String) -> Bool {
-        name.range(of: query, options: [.caseInsensitive, .diacriticInsensitive, .widthInsensitive, .anchored]) != nil
+        name.range(of: query, options: compareOptions.union(.anchored)) != nil
     }
 }
