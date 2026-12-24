@@ -11,11 +11,11 @@ struct ClipboardLauncherView: View {
 
     /// 一度に見える行数。これより多いときはスクロールする。
     static let visibleRowCount = 10
-    static let rowHeight: CGFloat = 44
-    static let rowSpacing: CGFloat = 2
+    static let rowHeight: CGFloat = 36
+    static let rowSpacing: CGFloat = 1
 
-    /// 一覧と詳細ペインで半分ずつにする。
-    private static let listWidth = LauncherStyle.width / 2
+    /// 一覧と詳細ペインを 4:6 にする。
+    private static let listWidth = LauncherStyle.width * 0.4
 
     private static let listHeight = CGFloat(visibleRowCount) * rowHeight + CGFloat(visibleRowCount - 1) * rowSpacing
     /// 検索欄の下（一覧と詳細ペイン）の高さ。
@@ -111,7 +111,7 @@ private struct ClipboardRow: View {
     let item: ClipboardItem
     let isSelected: Bool
 
-    private static let iconSize: CGFloat = 24
+    private static let iconSize: CGFloat = 20
 
     /// 1 行に収まるよう、改行や連続する空白をまとめる。
     private var singleLineText: String {
@@ -122,7 +122,7 @@ private struct ClipboardRow: View {
     }
 
     var body: some View {
-        HStack(spacing: 10) {
+        HStack(spacing: 8) {
             appIcon
                 .frame(width: Self.iconSize, height: Self.iconSize)
             Text(verbatim: singleLineText)
@@ -131,11 +131,11 @@ private struct ClipboardRow: View {
                 .truncationMode(.tail)
             Spacer(minLength: 0)
         }
-        .padding(.horizontal, 12)
+        .padding(.horizontal, 8)
         .frame(height: ClipboardLauncherView.rowHeight)
         .background {
             if isSelected {
-                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                RoundedRectangle(cornerRadius: 10, style: .continuous)
                     .fill(Color.accentColor.opacity(0.25))
             }
         }

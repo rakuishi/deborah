@@ -3,7 +3,7 @@ import SwiftUI
 
 /// 検索ランチャーとクリップボード履歴ランチャーで共通の見た目。
 enum LauncherStyle {
-    static let width: CGFloat = 760
+    static let width: CGFloat = 680
     /// 表示する位置を、画面の中央からどれだけ下げるか。
     static let verticalOffset: CGFloat = 40
     static let shape = RoundedRectangle(cornerRadius: 22, style: .continuous)
