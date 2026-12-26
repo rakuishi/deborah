@@ -97,6 +97,7 @@ struct ShortcutSettingsView: View {
             }
         }
         .formStyle(.grouped)
+        .labeledContentStyle(.centered)
         .confirmationDialog("Restore Default Shortcuts?", isPresented: $isConfirmingRestore) {
             Button("Restore Defaults", role: .destructive, action: restoreDefaults)
         } message: {
@@ -236,9 +237,6 @@ private struct AppShortcutRow: View {
             }
         }
         .opacity(url == nil ? 0.5 : 1)
-        // フォームは行の中身を 1pt ほど上に寄せて置くため、ハイライトの中で上下の余白がずれて見える。
-        // 中身だけを下げて、区切り線の間の中央にそろえる（offset は配置を変えないので、ハイライトは動かない）
-        .offset(y: 1)
         // フォームの行には選択の表示がないため、行の背景を自分で塗る（行の余白まで広げる）
         .background {
             if isSelected {

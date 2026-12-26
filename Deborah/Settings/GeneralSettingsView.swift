@@ -69,6 +69,7 @@ struct GeneralSettingsView: View {
             }
         }
         .formStyle(.grouped)
+        .labeledContentStyle(.centered)
         // 許可はシステム設定で変わり、通知も来ないため、表示したときと Deborah が前面に戻ったときに確認し直す
         .onAppear { refresh() }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
