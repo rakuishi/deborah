@@ -1,4 +1,4 @@
-# <img src="design/deborah-icon-preview.svg" width="40" height="40" alt="" align="top"> Deborah
+# <img src=".github/icon.png" width="40" height="40" alt="" align="top"> Deborah
 
 macOS のメニューバーに常駐する、ランチャーとクリップボード履歴のアプリ。
 
@@ -60,4 +60,4 @@ make clean    # build/ を削除する
 
 ### アイコン
 
-メニューバーのアイコンは `Deborah/App/MenuBarIcon.swift` でコードから描いています。アプリのアイコンは `Deborah/AppIcon.icon`（Icon Composer）で、前景の SVG は `design/generate_mark.swift` で同じ図形から書き出します。
+メニューバーのアイコンは `Deborah/App/MenuBarIcon.swift` でコードから描いています。アプリのアイコンは `Deborah/AppIcon.icon`（Icon Composer）で、同じ形を 2 つのパーツに分けて重ねています。上の画像（`.github/icon.png`）は、このアイコンを書き出したものです。
