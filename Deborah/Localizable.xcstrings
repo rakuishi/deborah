@@ -771,6 +771,16 @@
         }
       }
     },
+    "– Copy": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "をコピー"
+          }
+        }
+      }
+    },
     "– Open": {
       "localizations": {
         "ja": {

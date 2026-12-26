@@ -2,7 +2,8 @@ import AppKit
 import Observation
 import SwiftUI
 
-/// 検索ランチャー。入力がアプリ名かシステム操作の名前に部分一致すればそれを開く（実行する）。
+/// 検索ランチャー。入力が計算式なら結果を表示し、Enter でコピーする。
+/// 入力がアプリ名かシステム操作の名前に部分一致すればそれを開く（実行する）。
 /// 複数に一致するときは、このランチャーからよく開くアプリを優先する。
 /// それ以外は既定のブラウザで Google 検索を開く。
 final class SearchLauncher {
@@ -54,6 +55,12 @@ final class SearchLauncher {
     }
 
     private func submit() {
+        if let result = model.calculationResult {
+            close()
+            copy(Calculator.copyText(for: result))
+            return
+        }
+
         switch model.matchedItem {
         case .app(let app):
             close()
@@ -74,6 +81,17 @@ final class SearchLauncher {
         guard !query.isEmpty, let url = Self.googleSearchURL(for: query) else { return }
         NSWorkspace.shared.open(url)
         close()
+    }
+
+    /// ランチャーは前面のアプリを変えずに開くため、そのままでは後ろのアプリがコピー元として履歴に残る。
+    /// Deborah がコピー元だとわかるようにしておく。
+    private func copy(_ text: String) {
+        let pasteboard = NSPasteboard.general
+        pasteboard.clearContents()
+        pasteboard.setString(text, forType: .string)
+        if let bundleIdentifier = Bundle.main.bundleIdentifier {
+            pasteboard.setString(bundleIdentifier, forType: ClipboardMonitor.sourceType)
+        }
     }
 
     static func googleSearchURL(for query: String) -> URL? {
@@ -100,6 +118,11 @@ final class SearchLauncherModel {
         self.usage = usage
     }
 
+    /// 入力が計算式のときの結果。アプリやシステム操作より優先する。
+    var calculationResult: Decimal? {
+        Calculator.evaluate(query)
+    }
+
     /// 入力に部分一致するアプリかシステム操作。なければ Google 検索になる。
     var matchedItem: LauncherItem? {
         let items = apps.map(LauncherItem.app) + SystemCommand.allCases.map(LauncherItem.command)
@@ -113,8 +136,6 @@ struct SearchLauncherView: View {
     let onCancel: () -> Void
 
     var body: some View {
-        let matchedItem = model.matchedItem
-
         LauncherSearchBar(systemImage: "magnifyingglass") {
             ZStack(alignment: .leading) {
                 LauncherTextField(
@@ -125,7 +146,7 @@ struct SearchLauncherView: View {
                     onCancel: onCancel
                 )
                 if !model.query.isEmpty {
-                    hint(for: matchedItem)
+                    hint
                 }
             }
             .clipped()
@@ -136,35 +157,24 @@ struct SearchLauncherView: View {
     }
 
     /// 入力した文字のすぐ後ろに、Enter で何が起きるかを表示する。
-    private func hint(for item: LauncherItem?) -> some View {
+    private var hint: some View {
         HStack(spacing: 8) {
             // 入力と同じ文字を透明で置き、その幅だけヒントを右にずらす
             Text(verbatim: model.query)
                 .font(.largeTitle)
                 .hidden()
-            switch item {
-            case .app(let app):
-                candidate(name: app.name) {
-                    Image(nsImage: app.icon)
-                        .resizable()
-                        .frame(width: LauncherStyle.iconSize, height: LauncherStyle.iconSize)
+            if let result = model.calculationResult {
+                chip {
+                    Text(verbatim: "= \(Calculator.displayText(for: result))")
+                        .font(.title)
+                        .monospacedDigit()
+                        .padding(.leading, 6)
                 }
-                Text("– Open")
+                Text("– Copy")
                     .font(.title)
                     .foregroundStyle(.secondary)
-            case .command(let command):
-                candidate(name: command.name) {
-                    Image(systemName: command.systemImage)
-                        .font(.title2)
-                        .frame(width: LauncherStyle.iconSize, height: LauncherStyle.iconSize)
-                }
-                Text("– Run")
-                    .font(.title)
-                    .foregroundStyle(.secondary)
-            case nil:
-                Text("– Search Google")
-                    .font(.title)
-                    .foregroundStyle(.secondary)
+            } else {
+                itemHint(for: model.matchedItem)
             }
         }
         .lineLimit(1)
@@ -175,18 +185,54 @@ struct SearchLauncherView: View {
         .accessibilityElement(children: .combine)
     }
 
-    /// 候補（アイコンと名前）。Enter で開くものがひと目でわかるよう、背景を付けて強調する。
+    @ViewBuilder
+    private func itemHint(for item: LauncherItem?) -> some View {
+        switch item {
+        case .app(let app):
+            candidate(name: app.name) {
+                Image(nsImage: app.icon)
+                    .resizable()
+                    .frame(width: LauncherStyle.iconSize, height: LauncherStyle.iconSize)
+            }
+            Text("– Open")
+                .font(.title)
+                .foregroundStyle(.secondary)
+        case .command(let command):
+            candidate(name: command.name) {
+                Image(systemName: command.systemImage)
+                    .font(.title2)
+                    .frame(width: LauncherStyle.iconSize, height: LauncherStyle.iconSize)
+            }
+            Text("– Run")
+                .font(.title)
+                .foregroundStyle(.secondary)
+        case nil:
+            Text("– Search Google")
+                .font(.title)
+                .foregroundStyle(.secondary)
+        }
+    }
+
+    /// 候補（アイコンと名前）。
     private func candidate(name: String, @ViewBuilder icon: () -> some View) -> some View {
         // アプリのアイコンは画像の中に透明な余白があるため、名前との間隔は狭くする（システム操作もそろえる）
-        HStack(spacing: 4) {
-            icon()
-            Text(verbatim: name)
-                .font(.title)
+        chip {
+            HStack(spacing: 4) {
+                icon()
+                Text(verbatim: name)
+                    .font(.title)
+            }
         }
-        .foregroundStyle(.primary)
-        .padding(.leading, 4)
-        .padding(.trailing, 10)
-        .padding(.vertical, 4)
-        .background(Color.accentColor.opacity(0.18), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+    }
+
+    /// Enter で開くもの（コピーするもの）がひと目でわかるよう、背景を付けて強調する。
+    private func chip(@ViewBuilder content: () -> some View) -> some View {
+        content()
+            .frame(minHeight: LauncherStyle.iconSize)
+            .foregroundStyle(.primary)
+            .padding(.leading, 4)
+            .padding(.trailing, 10)
+            .padding(.vertical, 4)
+            .background(Color.accentColor.opacity(0.18), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
     }
 }

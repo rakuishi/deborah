@@ -16,6 +16,9 @@ final class ClipboardMonitor {
         NSPasteboard.PasteboardType("com.apple.is-remote-clipboard"),
     ]
 
+    /// コピー元のアプリの Bundle ID を入れる型（nspasteboard.org の慣習）。
+    static let sourceType = NSPasteboard.PasteboardType("org.nspasteboard.source")
+
     private let history: ClipboardHistory
     private let appState: AppState
     private let pasteboard = NSPasteboard.general
@@ -69,12 +72,13 @@ final class ClipboardMonitor {
         guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
         guard text.utf8.count <= Self.maxTextBytes else { return }
 
-        // コピー元は、記録した時点で前面にあったアプリとみなす
-        let source = NSWorkspace.shared.frontmostApplication
+        // コピー元が書かれていなければ、記録した時点で前面にあったアプリとみなす
+        let source = pasteboard.string(forType: Self.sourceType)
+            ?? NSWorkspace.shared.frontmostApplication?.bundleIdentifier
         history.record(
             text: text,
             isImageFile: types.contains(.fileURL) && containsOnlyImageFiles(),
-            sourceBundleIdentifier: source?.bundleIdentifier
+            sourceBundleIdentifier: source
         )
     }
 
