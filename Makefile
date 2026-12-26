@@ -5,7 +5,7 @@ INSTALLED_APP := /Applications/Deborah.app
 DERIVED := build/DerivedData
 XCODEBUILD := xcodebuild -project Deborah.xcodeproj -scheme Deborah -derivedDataPath $(DERIVED) -destination 'generic/platform=macOS'
 
-.PHONY: build debug run install quit clean
+.PHONY: build debug test run install quit clean
 
 # リリースビルドして build/Deborah.app を作る（アイコンの変換と署名は Xcode が行う）
 build:
@@ -18,6 +18,11 @@ build:
 debug:
 	$(XCODEBUILD) -configuration Debug build -quiet
 	@echo "Built $(DERIVED)/Build/Products/Debug/Deborah.app"
+
+# 自動テスト。アプリは起動せず、起動中の Deborah や実際のクリップボードにも影響しない
+test:
+	xcodebuild -project Deborah.xcodeproj -scheme DeborahTests -derivedDataPath $(DERIVED) -destination 'platform=macOS' test -quiet
+	@echo "Tests passed"
 
 # 起動中の Deborah（Xcode から起動したものを含む）を終了してから、ビルドしたものを開く。
 # メニューバー常駐のため、終了しないと open しても古いほうが動き続ける

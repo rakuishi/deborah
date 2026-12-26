@@ -21,13 +21,14 @@ final class ClipboardMonitor {
 
     private let history: ClipboardHistory
     private let appState: AppState
-    private let pasteboard = NSPasteboard.general
+    private let pasteboard: NSPasteboard
     private var lastChangeCount: Int
     private var timer: Timer?
 
-    init(history: ClipboardHistory, appState: AppState) {
+    init(history: ClipboardHistory, appState: AppState, pasteboard: NSPasteboard = .general) {
         self.history = history
         self.appState = appState
+        self.pasteboard = pasteboard
         // 起動時点でクリップボードにある内容は記録しない
         lastChangeCount = pasteboard.changeCount
     }
