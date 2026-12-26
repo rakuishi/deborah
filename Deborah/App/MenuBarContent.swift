@@ -2,16 +2,14 @@ import SwiftUI
 
 struct MenuBarContent: View {
     @Environment(\.openSettings) private var openSettings
-    let onToggleLauncher: () -> Void
+    let hotKeys: AppSettings.LauncherHotKeys
+    let onPerform: (HotKeyAction) -> Void
 
     var body: some View {
-        Button("Toggle Deborah") {
-            // メニューが閉じきる前にパネルを出すと、メニューにフォーカスを奪われてすぐ閉じてしまうため、少し待つ
-            Task {
-                try? await Task.sleep(for: .milliseconds(150))
-                onToggleLauncher()
-            }
-        }
+        launcherButton("Toggle Deborah", action: .searchLauncher, hotKey: hotKeys.searchLauncher)
+        launcherButton("Open Clipboard History", action: .clipboardLauncher, hotKey: hotKeys.clipboardLauncher)
+
+        Divider()
 
         Button("Settings…") {
             SettingsWindowOpener.open(with: openSettings)
@@ -24,5 +22,16 @@ struct MenuBarContent: View {
             NSApp.terminate(nil)
         }
         .keyboardShortcut("q")
+    }
+
+    private func launcherButton(_ title: LocalizedStringKey, action: HotKeyAction, hotKey: HotKey?) -> some View {
+        Button(title) {
+            // メニューが閉じきる前にパネルを出すと、メニューにフォーカスを奪われてすぐ閉じてしまうため、少し待つ
+            Task {
+                try? await Task.sleep(for: .milliseconds(150))
+                onPerform(action)
+            }
+        }
+        .keyboardShortcut(hotKey?.keyboardShortcut)
     }
 }

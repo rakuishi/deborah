@@ -1,3 +1,4 @@
+import AppKit
 import Carbon
 import Observation
 import os
@@ -37,6 +38,7 @@ final class HotKeyCenter {
 
     init() {
         installEventHandler()
+        suspendDuringMenuTracking()
     }
 
     /// 登録するホットキーをまとめて差し替える。
@@ -66,6 +68,18 @@ final class HotKeyCenter {
     fileprivate func handlePress(id: UInt32) {
         guard let action = registrations[id]?.action else { return }
         onPress?(action)
+    }
+
+    /// メニューを開いている間はホットキーを止め、押されたキーをメニューの項目に任せる。
+    /// 両方が反応すると、ランチャーが開いてすぐ閉じてしまう。
+    private func suspendDuringMenuTracking() {
+        let center = NotificationCenter.default
+        center.addObserver(forName: NSMenu.didBeginTrackingNotification, object: nil, queue: nil) { [weak self] _ in
+            MainActor.assumeIsolated { self?.suspend() }
+        }
+        center.addObserver(forName: NSMenu.didEndTrackingNotification, object: nil, queue: nil) { [weak self] _ in
+            MainActor.assumeIsolated { self?.resume() }
+        }
     }
 
     private func registerAll() {

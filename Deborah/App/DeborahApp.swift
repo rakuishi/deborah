@@ -39,9 +39,9 @@ struct DeborahApp: App {
 
     var body: some Scene {
         MenuBarExtra {
-            MenuBarContent(onToggleLauncher: { [hotKeyController] in
-                hotKeyController.perform(.searchLauncher)
-            })
+            MenuBarContent(hotKeys: settingsStore.settings.hotkeys) { [hotKeyController] action in
+                hotKeyController.perform(action)
+            }
         } label: {
             Image(nsImage: MenuBarIcon.image())
                 .accessibilityLabel(Text(verbatim: "Deborah"))

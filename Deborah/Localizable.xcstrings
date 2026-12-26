@@ -411,6 +411,16 @@
         }
       }
     },
+    "Open Clipboard History": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "クリップボード履歴を開く"
+          }
+        }
+      }
+    },
     "Open System Settings": {
       "localizations": {
         "ja": {
