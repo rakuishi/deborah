@@ -1,6 +1,7 @@
 import SwiftUI
 
 /// 詳細ペイン。選択中の履歴の全文と、記録日時・文字数を表示する。
+/// 画像ファイルは、画像があることを示すアイコンとファイル名を表示する。
 struct ClipboardDetailView: View {
     let item: ClipboardItem
 
@@ -10,6 +11,40 @@ struct ClipboardDetailView: View {
     private static let infoMargin: CGFloat = 10
 
     var body: some View {
+        Group {
+            if item.isImageFile {
+                imageFile
+            } else {
+                fullText
+            }
+        }
+        .overlay(alignment: .bottomTrailing) {
+            info
+                .padding(Self.infoMargin)
+        }
+        // 別の履歴に替えたら、先頭から表示する
+        .id(item.id)
+    }
+
+    private var imageFile: some View {
+        VStack(spacing: 12) {
+            Image(systemName: "photo")
+                .font(.system(size: 44))
+                .foregroundStyle(.secondary)
+                .accessibilityLabel("Image")
+            Text(verbatim: item.text)
+                .font(.title3)
+                .multilineTextAlignment(.center)
+                .lineLimit(5)
+                .truncationMode(.middle)
+        }
+        .padding(.horizontal, Self.padding)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        // 右下の情報の分を除いた範囲の中央に置く。ペイン全体の中央だと、下に寄って見える
+        .padding(.bottom, Self.infoHeight + Self.infoMargin)
+    }
+
+    private var fullText: some View {
         ScrollView(.vertical) {
             // とても長い履歴でも重くならないよう、分割して見えている部分だけを組む
             LazyVStack(alignment: .leading, spacing: 0) {
@@ -23,12 +58,6 @@ struct ClipboardDetailView: View {
         }
         // 末尾の行とスクロールバーが、右下の情報に隠れないようにする
         .contentMargins(.bottom, Self.infoHeight + Self.infoMargin, for: .automatic)
-        .overlay(alignment: .bottomTrailing) {
-            info
-                .padding(Self.infoMargin)
-        }
-        // 別の履歴に替えたら、先頭から表示する
-        .id(item.id)
     }
 
     /// 改行の位置で、およそ maxLength 文字ごとに分ける。1 行がそれより長いときは行の途中でも分ける。
@@ -51,9 +80,9 @@ struct ClipboardDetailView: View {
         return chunks
     }
 
-    /// 記録日時と文字数。本文の上に Liquid Glass で浮かせる。
+    /// 記録日時と文字数（画像ファイルは記録日時だけ）。本文の上に Liquid Glass で浮かせる。
     private var info: some View {
-        Text(verbatim: "\(relativeDate), \(characterCount)")
+        Text(verbatim: item.isImageFile ? relativeDate : "\(relativeDate), \(characterCount)")
             .font(.subheadline)
             .foregroundStyle(.secondary)
             .lineLimit(1)

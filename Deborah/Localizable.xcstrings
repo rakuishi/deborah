@@ -270,6 +270,16 @@
         }
       }
     },
+    "Image": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "画像"
+          }
+        }
+      }
+    },
     "Import…": {
       "localizations": {
         "ja": {

@@ -5,6 +5,8 @@ import Observation
 struct ClipboardItem: Identifiable, Equatable {
     let id = UUID()
     let text: String
+    /// 画像ファイルをコピーしたもの。text はファイル名で、画像そのものは持たない。
+    let isImageFile: Bool
     var date: Date
     let sourceBundleIdentifier: String?
 }
@@ -23,9 +25,9 @@ final class ClipboardHistory {
     }
 
     /// 新しく記録する。同じ内容がすでにあれば、重複させずに先頭へ移動する。
-    func record(text: String, sourceBundleIdentifier: String?, now: Date = .now) {
+    func record(text: String, isImageFile: Bool = false, sourceBundleIdentifier: String?, now: Date = .now) {
         removeExpired(now: now)
-        if let index = items.firstIndex(where: { $0.text == text }) {
+        if let index = items.firstIndex(where: { $0.text == text && $0.isImageFile == isImageFile }) {
             var item = items.remove(at: index)
             item.date = now
             items.insert(item, at: 0)
@@ -33,6 +35,7 @@ final class ClipboardHistory {
         }
         let item = ClipboardItem(
             text: text,
+            isImageFile: isImageFile,
             date: now,
             sourceBundleIdentifier: sourceBundleIdentifier
         )

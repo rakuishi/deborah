@@ -1,4 +1,5 @@
 import AppKit
+import UniformTypeIdentifiers
 
 /// 1 秒ごとに NSPasteboard.general.changeCount を確認し、変わったときだけ中身を読んで履歴に記録する。
 final class ClipboardMonitor {
@@ -70,7 +71,25 @@ final class ClipboardMonitor {
 
         // コピー元は、記録した時点で前面にあったアプリとみなす
         let source = NSWorkspace.shared.frontmostApplication
-        history.record(text: text, sourceBundleIdentifier: source?.bundleIdentifier)
+        history.record(
+            text: text,
+            isImageFile: types.contains(.fileURL) && containsOnlyImageFiles(),
+            sourceBundleIdentifier: source?.bundleIdentifier
+        )
+    }
+
+    /// コピーされたファイルがすべて画像かどうか。
+    /// ファイルの中身を読むとフォルダへのアクセス許可が必要になるため、拡張子だけで判定する。
+    private func containsOnlyImageFiles() -> Bool {
+        let options: [NSPasteboard.ReadingOptionKey: Any] = [.urlReadingFileURLsOnly: true]
+        guard let urls = pasteboard.readObjects(forClasses: [NSURL.self], options: options) as? [NSURL],
+              !urls.isEmpty
+        else { return false }
+        return urls.allSatisfy { url in
+            // Finder は、パスではなくファイルの番号で表した URL を入れることがある
+            let pathExtension = (url.filePathURL ?? url as URL).pathExtension
+            return UTType(filenameExtension: pathExtension)?.conforms(to: .image) == true
+        }
     }
 
     /// プレーンテキストを読む。RTF しかない場合は書式を外す。
