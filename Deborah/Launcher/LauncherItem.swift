@@ -40,7 +40,7 @@ enum LauncherItem: Equatable {
                 match = 0
             } else if names.contains(where: { hasPrefix($0, query) }) {
                 match = 1
-            } else if names.contains(where: { $0.localizedStandardContains(query) }) {
+            } else if names.contains(where: { $0.matchesSearch(query) }) {
                 match = 2
             } else {
                 return nil
@@ -54,13 +54,11 @@ enum LauncherItem: Equatable {
             .0
     }
 
-    private static let compareOptions: String.CompareOptions = [.caseInsensitive, .diacriticInsensitive, .widthInsensitive]
-
     private static func isEqual(_ name: String, _ query: String) -> Bool {
-        name.compare(query, options: compareOptions) == .orderedSame
+        name.compare(query, options: .launcherSearch) == .orderedSame
     }
 
     private static func hasPrefix(_ name: String, _ query: String) -> Bool {
-        name.range(of: query, options: compareOptions.union(.anchored)) != nil
+        name.range(of: query, options: .launcherSearch.union(.anchored)) != nil
     }
 }

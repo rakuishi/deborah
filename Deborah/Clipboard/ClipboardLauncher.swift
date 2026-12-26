@@ -129,7 +129,7 @@ final class ClipboardLauncherModel {
     private func updateFilteredItems() {
         let keyword = query.trimmingCharacters(in: .whitespacesAndNewlines)
         // 大文字と小文字、全角と半角、濁点の有無などを区別せずに探す
-        filteredItems = keyword.isEmpty ? items : items.filter { $0.text.localizedStandardContains(keyword) }
+        filteredItems = keyword.isEmpty ? items : items.filter { $0.text.matchesSearch(keyword) }
         selectedIndex = 0
     }
 }
