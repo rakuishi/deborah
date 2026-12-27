@@ -3,6 +3,7 @@ import Observation
 import SwiftUI
 
 /// 検索ランチャー。入力が計算式なら結果を表示し、Enter でコピーする。
+/// 入力が URL なら既定のブラウザで開く。
 /// 入力がアプリ名かシステム操作の名前に部分一致すればそれを開く（実行する）。
 /// 複数に一致するときは、このランチャーからよく開くアプリを優先する。
 /// それ以外は既定のブラウザで Google 検索を開く。
@@ -61,6 +62,12 @@ final class SearchLauncher {
             return
         }
 
+        if let url = model.webURL {
+            NSWorkspace.shared.open(url)
+            close()
+            return
+        }
+
         switch model.matchedItem {
         case .app(let app):
             close()
@@ -94,6 +101,18 @@ final class SearchLauncher {
         }
     }
 
+    /// 入力全体が http か https の URL のときだけ返す。
+    /// 「https://example.com とは」のように空白を含む文は、検索できるように nil にする。
+    static func webURL(from text: String) -> URL? {
+        let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.contains(where: \.isWhitespace),
+              let url = URL(string: text),
+              let scheme = url.scheme?.lowercased(), ["http", "https"].contains(scheme),
+              let host = url.host(), !host.isEmpty
+        else { return nil }
+        return url
+    }
+
     static func googleSearchURL(for query: String) -> URL? {
         var components = URLComponents()
         components.scheme = "https"
@@ -121,6 +140,11 @@ final class SearchLauncherModel {
     /// 入力が計算式のときの結果。アプリやシステム操作より優先する。
     var calculationResult: Decimal? {
         Calculator.evaluate(query)
+    }
+
+    /// 入力が URL のときに開く先。アプリやシステム操作より優先する。
+    var webURL: URL? {
+        SearchLauncher.webURL(from: query)
     }
 
     /// 入力に部分一致するアプリかシステム操作。なければ Google 検索になる。
@@ -171,6 +195,10 @@ struct SearchLauncherView: View {
                         .padding(.leading, 6)
                 }
                 Text("– Copy")
+                    .font(.title)
+                    .foregroundStyle(.secondary)
+            } else if model.webURL != nil {
+                Text("– Open")
                     .font(.title)
                     .foregroundStyle(.secondary)
             } else {

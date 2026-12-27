@@ -42,6 +42,25 @@ struct LauncherItemTests {
         #expect(bestMatch(query, in: [app("Mail")]) == nil)
     }
 
+    @Test(arguments: [
+        "https://github.com/",
+        "http://localhost:3000/a?b=c#d",
+        "HTTPS://example.com",
+    ])
+    func opensWebURL(text: String) {
+        #expect(SearchLauncher.webURL(from: text)?.absoluteString == text)
+        #expect(SearchLauncher.webURL(from: " \(text)\n")?.absoluteString == text)
+    }
+
+    @Test func opensWebURLWithJapanesePath() {
+        #expect(SearchLauncher.webURL(from: "https://example.com/山")?.absoluteString == "https://example.com/%E5%B1%B1")
+    }
+
+    @Test(arguments: ["", "github.com", "https://", "https:", "https://example.com とは", "file:///Applications", "mailto:a@example.com"])
+    func searchesUnlessWebURL(text: String) {
+        #expect(SearchLauncher.webURL(from: text) == nil)
+    }
+
     @Test func encodesPlusInGoogleSearchURL() {
         #expect(SearchLauncher.googleSearchURL(for: "c++ a&b")?.absoluteString == "https://www.google.com/search?q=c%2B%2B%20a%26b")
     }
