@@ -59,7 +59,7 @@ extension AppSettings {
                 app("com.rakuishi.EiderEditor", "EiderEditor", keyCode: 14),
                 app("com.google.Chrome", "Google Chrome", keyCode: 5),
                 app("com.apple.systempreferences", "System Settings", keyCode: 1),
-                app("com.fournova.Tower3", "Tower", keyCode: 17),
+                app("com.rakuishi.Tendril", "Tendril", keyCode: 17),
                 app("com.apple.dt.Xcode", "Xcode", keyCode: 7),
             ],
             // 初回起動のときにログイン項目に登録する（DeborahApp で行う）
