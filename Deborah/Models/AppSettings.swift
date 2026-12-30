@@ -48,9 +48,9 @@ extension AppSettings {
             hotkeys: LauncherHotKeys(
                 searchLauncher: HotKey(keyCode: 49, modifiers: .option),
                 clipboardLauncher: HotKey(keyCode: 49, modifiers: .control),
-                windowLeft: HotKey(keyCode: 123, modifiers: controlOption),
-                windowRight: HotKey(keyCode: 124, modifiers: controlOption),
-                windowMaximize: HotKey(keyCode: 126, modifiers: controlOption)
+                windowLeft: HotKey(keyCode: 18, modifiers: .option),
+                windowRight: HotKey(keyCode: 19, modifiers: .option),
+                windowMaximize: HotKey(keyCode: 20, modifiers: .option)
             ),
             apps: [
                 app("com.1password.1password", "1Password", keyCode: 18),
