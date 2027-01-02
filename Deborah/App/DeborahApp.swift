@@ -39,7 +39,7 @@ struct DeborahApp: App {
 
     var body: some Scene {
         MenuBarExtra {
-            MenuBarContent(hotKeys: settingsStore.settings.hotkeys) { [hotKeyController] action in
+            MenuBarContent(hotKeys: settingsStore.settings.hotkeys, history: clipboardHistory) { [hotKeyController] action in
                 hotKeyController.perform(action)
             }
         } label: {

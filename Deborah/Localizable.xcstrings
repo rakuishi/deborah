@@ -150,6 +150,16 @@
         }
       }
     },
+    "Clear Clipboard History": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "クリップボード履歴を消去"
+          }
+        }
+      }
+    },
     "Clear History": {
       "localizations": {
         "ja": {

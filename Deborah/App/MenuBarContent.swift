@@ -3,11 +3,17 @@ import SwiftUI
 struct MenuBarContent: View {
     @Environment(\.openSettings) private var openSettings
     let hotKeys: AppSettings.LauncherHotKeys
+    let history: ClipboardHistory
     let onPerform: (HotKeyAction) -> Void
 
     var body: some View {
         launcherButton("Toggle Deborah", action: .searchLauncher, hotKey: hotKeys.searchLauncher)
         launcherButton("Open Clipboard History", action: .clipboardLauncher, hotKey: hotKeys.clipboardLauncher)
+        // 設定画面の「履歴を消去」と同じく、確認なしですぐ削除する
+        Button("Clear Clipboard History") {
+            history.clear()
+        }
+        .disabled(history.items.isEmpty)
 
         Divider()
 
